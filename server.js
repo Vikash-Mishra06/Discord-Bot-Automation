@@ -2,6 +2,8 @@ require("dotenv").config();
 const { Client, GatewayIntentBits } = require("discord.js");
 const { GoogleGenAI } = require("@google/genai");
 
+const ai = new GoogleGenAI({});
+
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -10,8 +12,8 @@ const client = new Client({
   ],
 });
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_API_KEY,
+client.once("ready", () => {
+  console.log("Bot is ready!");
 });
 
 async function generateContent(prompt) {
@@ -19,21 +21,17 @@ async function generateContent(prompt) {
     model: "gemini-2.5-flash",
     contents: prompt,
   });
-  return response;
+
+  return response.text;
 }
 
-client.once("ready", () => {
-  console.log("Bot is ready!");
-});
-
-client.on("messageCreate", (message) => {
+client.on("messageCreate", async (message) => {
   const isBot = message.author.bot;
-
   if (isBot) return;
 
-  const content = message.content;
+  const content = await generateContent(message.content);
   if (content) {
-    message.reply(content);
+    message.channel.send(content);
   }
 });
 
